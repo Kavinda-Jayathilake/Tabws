@@ -1,0 +1,55 @@
+# tabws design notes
+
+Terminal-first browser workspace manager: Python CLI + Firefox extension.
+
+## Architecture
+
+    tabws (CLI) <-Unix socket-> tabws-host <-stdin/stdout-> extension <-> Firefox
+
+- Firefox starts the host when the extension calls `connectNative("tabws")`.
+- Both links use a 4-byte length (native byte order) followed by UTF-8 JSON.
+- Host manifest: `~/.mozilla/native-messaging-hosts/tabws.json`.
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| Unix socket between CLI and host | The CLI cannot launch or attach to the host |
+| Manifest V2 | Persistent background script keeps the connection simple |
+| No async code | One user, one request at a time |
+| SQLite deferred to Phase 2 | Verify communication first |
+
+## Known limitations
+
+- Tab IDs do not survive a browser restart.
+- Extensions cannot reopen most `about:` pages or `file:` URLs.
+- Restoring URLs does not restore form input, scroll position or history.
+- Private windows are hidden unless the extension is allowed in them.
+- Host-to-extension messages are limited to 1 MB.
+- One Firefox profile at a time.
+
+## Open questions
+
+- How should `close` identify tabs? Proposal: tag them with
+  `browser.sessions.setTabValue` instead of matching URLs alone.
+
+## Progress
+
+### Phase 1: basic communication
+- [x] Extension, native messaging host, `tabws tabs`, `install-host`
+- [x] Framing tests written
+- [ ] `pytest` passes
+- [ ] `tabws tabs` verified with real Firefox
+
+### Phase 2: saving workspaces
+- [ ] SQLite storage with a versioned format
+- [ ] `save`, `ls`, `info`
+
+### Phase 3: closing and restoring
+- [ ] `close`, `attach`, `rm`
+
+### Phase 4: advanced
+- [ ] Multiple windows, pinned tabs, tab groups, better errors
+
+### Phase 5: open-source release
+- [ ] README, install guide, contribution guide, license

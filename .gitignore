@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+
+# Tests and tools
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local data (saved workspaces contain your browsing history)
+*.db
+*.sqlite
+*.sqlite3
+*.sock
+*.log
+
+# Firefox extension builds
+web-ext-artifacts/
+*.xpi
+
+# Secrets, editors, OS
+.env
+.vscode/
+.idea/
+*.swp
+.DS_Store

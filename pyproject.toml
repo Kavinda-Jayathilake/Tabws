@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tabws"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["typer>=0.12", "pydantic>=2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+tabws = "tabws.cli:app"
+tabws-host = "tabws.host:main"
