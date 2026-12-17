@@ -17,7 +17,8 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 | Unix socket between CLI and host | The CLI cannot launch or attach to the host |
 | Manifest V2 | Persistent background script keeps the connection simple |
 | No async code | One user, one request at a time |
-| SQLite deferred to Phase 2 | Verify communication first |
+| `save` needs `--force` to replace | Prevents accidental overwrites |
+| Private tabs are never saved | Keeps private browsing off disk |
 
 ## Known limitations
 
@@ -38,12 +39,13 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 ### Phase 1: basic communication
 - [x] Extension, native messaging host, `tabws tabs`, `install-host`
 - [x] Framing tests written
-- [X] `pytest` passes
-- [X] `tabws tabs` verified with real Firefox
+- [x] `pytest` passes
+- [x] `tabws tabs` verified with real Firefox
 
 ### Phase 2: saving workspaces
-- [ ] SQLite storage with a versioned format
-- [ ] `save`, `ls`, `info`
+- [x] SQLite storage with a versioned format
+- [x] `save`, `ls`, `info` written
+- [X] Phase 2 verified with real Firefox
 
 ### Phase 3: closing and restoring
 - [ ] `close`, `attach`, `rm`
