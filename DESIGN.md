@@ -38,8 +38,8 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 ### Phase 1: basic communication
 - [x] Extension, native messaging host, `tabws tabs`, `install-host`
 - [x] Framing tests written
-- [ ] `pytest` passes
-- [ ] `tabws tabs` verified with real Firefox
+- [X] `pytest` passes
+- [X] `tabws tabs` verified with real Firefox
 
 ### Phase 2: saving workspaces
 - [ ] SQLite storage with a versioned format
