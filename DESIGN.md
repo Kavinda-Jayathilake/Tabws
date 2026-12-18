@@ -105,7 +105,7 @@ Every command has a short form: `tabws -a NAME` is `tabws attach NAME`.
 - [x] `attach` defaults to the current window; `-n`, `-R`, `--dry-run` written
 - [ ] `attach -n`, `-R`, `--dry-run` and automatic Firefox start verified with real Firefox
 - [x] `uninstall-host` written
-- [ ] `uninstall-host` verified with real Firefox
+- [X] `uninstall-host` verified with real Firefox
 
 ### Phase 4: advanced (shelved)
 - Tab groups were implemented (Firefox 139+ API) and then dropped: not needed for personal use. It can be revisited later.
@@ -114,10 +114,10 @@ Every command has a short form: `tabws -a NAME` is `tabws attach NAME`.
 ### Next: permanent extension
 - [x] Real add-on id and `data_collection_permissions` added to `manifest.json` and `cli.py`
 - [x] Submitted to addons.mozilla.org for self-distribution
-- [ ] Download the signed `.xpi`
-- [ ] Install the signed `.xpi` so it survives Firefox restarts
-- [ ] Then test automatic Firefox start
+- [X] Download the signed `.xpi`
+- [X] Install the signed `.xpi` so it survives Firefox restarts
+- [X] Then test automatic Firefox start
 
 ### Phase 5: open-source release
-- [ ] README, install guide (Arch and other distros), contribution guide, license
-- [ ] Packaging (`pipx` install from Git; maybe an AUR package)
+- [X] README, install guide (Arch and other distros), contribution guide, license
+- [X] Packaging (`pipx` install from Git)
