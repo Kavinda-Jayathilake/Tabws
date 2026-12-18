@@ -3,6 +3,7 @@
 stdout belongs to the protocol: never print() to it. Log to stderr.
 """
 import itertools
+import json
 import os
 import select
 import socket
@@ -10,11 +11,13 @@ import sys
 
 from .protocol import read_message, socket_path, write_message
 
-TIMEOUT = 5  # seconds
+TIMEOUT = 60  # seconds; restoring many tabs is slow
 _ids = itertools.count(1)
 
 
 def ask_extension(request: dict, stdin, stdout) -> dict:
+    if len(json.dumps(request).encode()) > 1_000_000:  # Firefox's limit
+        return {"ok": False, "error": "Workspace is too large to send to Firefox."}
     request_id = next(_ids)
     write_message(stdout, {**request, "id": request_id})
     while True:

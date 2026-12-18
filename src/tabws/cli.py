@@ -64,6 +64,11 @@ def save(name: str, force: bool = typer.Option(False, "--force", "-f",
     except (manager.WorkspaceError, sqlite3.Error) as error:
         fail(str(error))
     typer.echo(f"Saved {count} tabs to '{name}'.")
+    ids = [t.id for t in found if t.id is not None and not t.incognito]
+    try:
+        request("tag", workspace=name, tabIds=ids)
+    except TabwsError as error:
+        typer.echo(f"Warning: saved, but could not tag tabs: {error}", err=True)
 
 
 @app.command("ls")
@@ -84,6 +89,36 @@ def info(name: str) -> None:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
         print_tabs(db.read_tabs(conn, name))
+
+
+@app.command()
+def attach(name: str) -> None:
+    """Restore a saved workspace in new windows."""
+    with closing(db.connect(db.default_path())) as conn:
+        if not db.exists(conn, name):
+            fail(f"No workspace named '{name}'.")
+        saved = db.read_tabs(conn, name)
+    try:
+        reply = request("restore", workspace=name,
+                        tabs=[t.model_dump(by_alias=True, exclude={"id"}) for t in saved])
+    except TabwsError as error:
+        fail(str(error))
+    typer.echo(f"Opened {reply['opened']} of {len(saved)} tabs from '{name}'.")
+    for url in reply["skipped"]:
+        typer.echo(f"  skipped: {clean(url)}")
+
+
+@app.command()
+def rm(name: str, yes: bool = typer.Option(False, "--yes", "-y",
+       help="Do not ask for confirmation.")) -> None:
+    """Delete a saved workspace. Open tabs are not touched."""
+    with closing(db.connect(db.default_path())) as conn:
+        if not db.exists(conn, name):
+            fail(f"No workspace named '{name}'.")
+        if not yes:
+            typer.confirm(f"Delete '{name}'?", abort=True)
+        db.delete_workspace(conn, name)
+    typer.echo(f"Deleted '{name}'.")
 
 
 @app.command("install-host")

@@ -31,8 +31,8 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 
 ## Open questions
 
-- How should `close` identify tabs? Proposal: tag them with
-  `browser.sessions.setTabValue` instead of matching URLs alone.
+- None. `close` will close a tab only if it has the workspace's tag
+  (`browser.sessions.setTabValue`) and its URL is in the snapshot.
 
 ## Progress
 
@@ -45,10 +45,12 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 ### Phase 2: saving workspaces
 - [x] SQLite storage with a versioned format
 - [x] `save`, `ls`, `info` written
-- [X] Phase 2 verified with real Firefox
+- [x] Phase 2 verified with real Firefox
 
 ### Phase 3: closing and restoring
-- [ ] `close`, `attach`, `rm`
+- [x] `rm`, `attach` written
+- [X] `rm`, `attach` verified with real Firefox
+- [ ] `close` (with `--dry-run`)
 
 ### Phase 4: advanced
 - [ ] Multiple windows, pinned tabs, tab groups, better errors

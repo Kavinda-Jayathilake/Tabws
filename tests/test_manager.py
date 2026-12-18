@@ -28,3 +28,10 @@ def test_overwrite_needs_force(conn):
         manager.save(conn, "net", [tab()])
     manager.save(conn, "net", [tab()], force=True)
     assert db.list_workspaces(conn)[0][3] == 1
+
+
+def test_delete_removes_workspace_and_tabs(conn):
+    manager.save(conn, "net", [tab()])
+    db.delete_workspace(conn, "net")
+    assert not db.exists(conn, "net")
+    assert db.read_tabs(conn, "net") == []

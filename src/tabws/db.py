@@ -68,6 +68,11 @@ def list_workspaces(conn) -> list[tuple[str, str, int, int]]:
     ).fetchall()
 
 
+def delete_workspace(conn, name: str) -> None:
+    with conn:  # its tabs go too (ON DELETE CASCADE)
+        conn.execute("DELETE FROM workspaces WHERE name = ?", (name,))
+
+
 def read_tabs(conn, name: str) -> list[Tab]:
     rows = conn.execute(
         "SELECT window, position, url, title, active, pinned FROM tabs"

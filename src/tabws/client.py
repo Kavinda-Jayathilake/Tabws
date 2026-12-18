@@ -8,13 +8,13 @@ class TabwsError(Exception):
     pass
 
 
-def request(command: str) -> dict:
+def request(command: str, **args) -> dict:
     try:
         with socket.socket(socket.AF_UNIX) as sock:
-            sock.settimeout(10)
+            sock.settimeout(70)
             sock.connect(str(socket_path()))
             with sock.makefile("rwb") as stream:
-                write_message(stream, {"cmd": command})
+                write_message(stream, {"cmd": command, **args})
                 reply = read_message(stream)
     except (FileNotFoundError, ConnectionRefusedError):
         raise TabwsError("Cannot reach Firefox. Is it running with the tabws extension loaded?")
