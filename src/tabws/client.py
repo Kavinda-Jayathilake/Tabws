@@ -8,6 +8,10 @@ class TabwsError(Exception):
     pass
 
 
+class FirefoxNotReachable(TabwsError):
+    """The host's socket is missing or refuses connections."""
+
+
 def request(command: str, **args) -> dict:
     try:
         with socket.socket(socket.AF_UNIX) as sock:
@@ -17,7 +21,7 @@ def request(command: str, **args) -> dict:
                 write_message(stream, {"cmd": command, **args})
                 reply = read_message(stream)
     except (FileNotFoundError, ConnectionRefusedError):
-        raise TabwsError("Cannot reach Firefox. Is it running with the tabws extension loaded?")
+        raise FirefoxNotReachable("Cannot reach Firefox. Is it running with the tabws extension loaded?")
     except (OSError, EOFError) as error:
         raise TabwsError(f"Communication with the host failed: {error}")
     if not reply.get("ok"):

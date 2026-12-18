@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -15,10 +16,28 @@ from rich.table import Table
 from rich.text import Text
 
 from . import db, manager
-from .client import TabwsError, request
+from .client import FirefoxNotReachable, TabwsError, request
 from .models import Tab
 
-app = typer.Typer(no_args_is_help=True, help="Terminal browser workspace manager.")
+EPILOG = """
+**Flags**
+
+- `save NAME -u`: update an existing workspace (asks first)
+- `attach NAME -n`: open in a new window instead of the current one
+- `attach NAME -r`: close every other open tab afterwards
+- `attach NAME --dry-run`: show what would happen, change nothing
+- `close NAME --dry-run`: show what would be closed, close nothing
+- `rm NAME -y`: delete without asking
+
+Run `tabws COMMAND --help` for details.
+"""
+
+app = typer.Typer(
+    no_args_is_help=True,
+    help="Terminal browser workspace manager.",
+    epilog=EPILOG,
+    rich_markup_mode="markdown",
+)
 HOST_NAME = "tabws"
 EXTENSION_ID = "tabws@example.org"  # must match extension/manifest.json
 FIREFOX_NAMES = ("firefox", "firefox-developer-edition", "firefox-esr")
@@ -59,10 +78,53 @@ def browser_tabs() -> list[Tab]:
         fail(str(error))
 
 
+def find_firefox() -> str | None:
+    return next(filter(None, map(shutil.which, FIREFOX_NAMES)), None)
+
+
+def firefox_running() -> bool:
+    pgrep = shutil.which("pgrep")
+    if pgrep is None:
+        return False
+    pattern = "firefox|firefox-bin|firefox-esr"
+    return subprocess.run([pgrep, "-u", str(os.getuid()), "-x", pattern],
+                          capture_output=True).returncode == 0
+
+
+def tabs_or_start_firefox() -> list[Tab]:
+    """The open tabs. If Firefox is not running, start it and wait for the extension."""
+    def fetch() -> list[Tab]:
+        return [Tab.model_validate(t) for t in request("list_tabs")["tabs"]]
+
+    try:
+        return fetch()
+    except FirefoxNotReachable as error:
+        if firefox_running():  # running, so the extension is the problem
+            fail(str(error))
+    except TabwsError as error:
+        fail(str(error))
+    firefox = find_firefox()
+    if firefox is None:
+        fail("Firefox is not running and the firefox command was not found.")
+    subprocess.Popen([firefox], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+    with out.status("Starting Firefox..."):
+        for _ in range(60):  # up to 30 seconds
+            time.sleep(0.5)
+            try:
+                return fetch()
+            except FirefoxNotReachable:
+                continue
+            except TabwsError as error:
+                fail(str(error))
+    fail("Firefox started, but the tabws extension did not connect. "
+         "Is the extension installed permanently?")
+
+
 def open_files(name: str, urls: list[str]) -> list[str]:
     """Open file: URLs with the firefox command, because Firefox forbids extensions
     from opening them. Returns the URLs that could not be opened."""
-    firefox = next(filter(None, map(shutil.which, FIREFOX_NAMES)), None)
+    firefox = find_firefox()
     if firefox is None:
         return urls
     try:
@@ -191,15 +253,32 @@ def info(name: str) -> None:
 
 
 @app.command()
-def attach(name: str, existing: bool = typer.Option(False, "--existing", "-o",
-           help="Open tabs in an existing window instead of new windows.")) -> None:
-    """Restore a saved workspace (in new windows by default)."""
+def attach(
+    name: str,
+    new_window: bool = typer.Option(False, "--new-window", "-n",
+                                    help="Open in new windows instead of your current window."),
+    replace: bool = typer.Option(False, "--replace", "-r",
+                                 help="Close every other open tab once the workspace is open."),
+    dry_run: bool = typer.Option(False, "--dry-run",
+                                 help="Show what would happen without doing it."),
+) -> None:
+    """Restore a saved workspace (in your current window by default)."""
     with closing(db.connect(db.default_path())) as conn:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
         saved = db.read_tabs(conn, name)
+    if dry_run:
+        where = "in new windows" if new_window else "in your current window"
+        out.print(f"[yellow]Would open[/] {count(len(saved))} from {bold(name)} {where} "
+                  "[dim](dry run, nothing was changed)[/]")
+        if replace:
+            others = [t for t in browser_tabs() if not t.incognito]
+            out.print(f"[yellow]Would close[/] {count(len(others))} currently open:")
+            out.print(page_table([(t.title, t.url) for t in others]))
+        return
+    before = [t.id for t in tabs_or_start_firefox() if not t.incognito and t.id is not None]
     try:
-        reply = request("restore", workspace=name, existing=existing,
+        reply = request("restore", workspace=name, existing=not new_window,
                         tabs=[t.model_dump(by_alias=True, exclude={"id"}) for t in saved])
     except TabwsError as error:
         fail(str(error))
@@ -214,6 +293,15 @@ def attach(name: str, existing: bool = typer.Option(False, "--existing", "-o",
         warn("Firefox would not open these pages:")
         for url in skipped:
             err.print(f"    [dim]{escape(clean(url))}[/]")
+    if replace:
+        if reply["opened"] == 0:
+            warn("Nothing was opened, so your other tabs were kept.")
+            return
+        try:
+            closed = request("close_tabs", tabIds=before)["closed"]
+        except TabwsError as error:
+            fail(str(error))
+        ok(f"Closed {count(closed)} that {'was' if closed == 1 else 'were'} already open.")
 
 
 @app.command()

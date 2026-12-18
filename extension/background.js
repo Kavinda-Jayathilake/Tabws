@@ -74,6 +74,10 @@ const commands = {
     }
     return { opened, skipped };
   },
+  async close_tabs({ tabIds }) {
+    const results = await Promise.allSettled(tabIds.map((id) => browser.tabs.remove(id)));
+    return { closed: results.filter((r) => r.status === "fulfilled").length };
+  },
   async close({ workspace, urls, dryRun }) {
     const known = new Set(urls);
     const closing = [];

@@ -38,10 +38,12 @@ Save the open tabs under a name, close them, and bring them back later.
 | `save NAME [-u]` | Save the open tabs; `-u` updates an existing workspace after a y/N prompt |
 | `ls` | List saved workspaces |
 | `info NAME` | Show a workspace's tabs |
-| `attach NAME [-o]` | Restore in new windows, or `-o` in an existing window |
+| `attach NAME [-n] [-r] [--dry-run]` | Restore a workspace. Default: in the current window. `-n`: in new windows. `-r`: afterwards close every other open tab. `--dry-run`: show what would happen |
 | `close NAME [--dry-run]` | Close the open tabs that belong to the workspace |
 | `rm NAME [-y]` | Delete the saved copy (open tabs are untouched) |
 | `install-host` / `uninstall-host` | Register or unregister the host with Firefox |
+
+`tabws --help` lists the commands and a short summary of the flags.
 
 ## Decisions
 
@@ -53,7 +55,11 @@ Save the open tabs under a name, close them, and bring them back later.
 | `save` needs `-u` to replace, with a y/N prompt | Prevents accidental overwrites |
 | `close` needs the workspace tag **and** a matching URL | Never closes tabs the user navigated elsewhere |
 | Tabs are tagged on `save` and `attach` (`sessions.setTabValue`) | Tab ids do not survive a browser restart |
-| `attach` opens new windows unless `-o` is given | Does not disturb the current window |
+| `attach` opens in the current window; `-n` opens new windows | Restoring into the window you are working in is the common case |
+| `attach -r` closes all other tabs in all normal windows, with no prompt | Chosen for speed; `--dry-run` is the safety net |
+| `-r` closes only the tabs that were open before `attach` started, after the new ones are open | Firefox never ends up with zero tabs, and new tabs are never closed |
+| `attach` starts Firefox if it is not running, and waits up to 30 s for the extension | Needs a permanently installed extension to work |
+| `file:` tabs are opened through the `firefox` command | Firefox forbids extensions from opening `file:` URLs |
 | Background tabs are restored unloaded (discarded) | Saves memory; they load when clicked |
 | Private tabs are never saved or restored into | Keeps private browsing off disk |
 | Window numbers are renumbered 0, 1, 2... when saved | Firefox window ids change between sessions |
@@ -63,12 +69,16 @@ Save the open tabs under a name, close them, and bring them back later.
 ## Known limitations
 
 - Restoring URLs does not restore form input, scroll position or history.
-- Extensions cannot reopen most `about:` pages or `file:` URLs; `attach` lists them as skipped.
-- Private windows are hidden from the extension unless allowed.
+- Extensions cannot open `file:` URLs, so `attach` opens them through the `firefox` command:
+  they land in the last active window, after the other tabs, unpinned and loaded.
+  They may open in the wrong profile if several Firefox profiles are in use.
+- `about:` pages other than `about:blank` and `about:newtab` cannot be reopened; `attach` lists them as skipped.
+- Private windows are hidden from the extension unless allowed, so `attach -r` never closes them.
 - Host-to-extension messages are limited to 1 MB (the host refuses larger workspaces).
 - One Firefox profile at a time.
 - Firefox installed as a Snap or Flatpak usually cannot start the host.
 - Tabs opened before tagging existed are not tagged, so `close` ignores them until the next `save -u`.
+- Automatic Firefox start does not work while the extension is loaded temporarily.
 - Linux only for now.
 
 ## Progress
@@ -82,11 +92,14 @@ Save the open tabs under a name, close them, and bring them back later.
 - [x] `save`, `ls`, `info`; verified with real Firefox
 
 ### Phase 3: closing and restoring
-- [x] `rm`, `attach`, `close` (with `--dry-run`), `attach -o`; verified with real Firefox
+- [x] `rm`, `attach`, `close` (with `--dry-run`); verified with real Firefox
 
-### Polish
+### Polish and workflow
 - [x] `save -u` with a confirmation prompt (replaced `--force`)
 - [x] `rich` tables and status messages for every command
+- [x] `file:` tabs restored through the `firefox` command
+- [x] `attach` defaults to the current window; `-n`, `-r`, `--dry-run` written
+- [X] `attach -n`, `-r`, `--dry-run` and automatic Firefox start verified with real Firefox
 - [x] `uninstall-host` written
 - [ ] `uninstall-host` verified with real Firefox
 
@@ -98,6 +111,7 @@ Save the open tabs under a name, close them, and bring them back later.
 - [ ] Choose a real add-on id and replace `tabws@example.org` in `manifest.json` and `cli.py`
 - [ ] Sign the extension as unlisted on addons.mozilla.org (or use Developer Edition for personal use)
 - [ ] Install the signed `.xpi` so it survives Firefox restarts
+- [ ] Then test automatic Firefox start
 
 ### Phase 5: open-source release
 - [ ] README, install guide (Arch and other distros), contribution guide, license
