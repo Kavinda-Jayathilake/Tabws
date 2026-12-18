@@ -1,6 +1,9 @@
 import json
+import shutil
 import sqlite3
+import subprocess
 import sys
+import time
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +21,7 @@ from .models import Tab
 app = typer.Typer(no_args_is_help=True, help="Terminal browser workspace manager.")
 HOST_NAME = "tabws"
 EXTENSION_ID = "tabws@example.org"  # must match extension/manifest.json
+FIREFOX_NAMES = ("firefox", "firefox-developer-edition", "firefox-esr")
 out = Console()
 err = Console(stderr=True)
 
@@ -53,6 +57,38 @@ def browser_tabs() -> list[Tab]:
         return [Tab.model_validate(t) for t in request("list_tabs")["tabs"]]
     except TabwsError as error:
         fail(str(error))
+
+
+def open_files(name: str, urls: list[str]) -> list[str]:
+    """Open file: URLs with the firefox command, because Firefox forbids extensions
+    from opening them. Returns the URLs that could not be opened."""
+    firefox = next(filter(None, map(shutil.which, FIREFOX_NAMES)), None)
+    if firefox is None:
+        return urls
+    try:
+        before = {tab["id"] for tab in request("list_tabs")["tabs"]}
+    except TabwsError:
+        before = set()
+    failed = []
+    for url in urls:  # callers only pass URLs starting with "file:"
+        try:
+            subprocess.run([firefox, "--new-tab", url], check=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            failed.append(url)
+    expected = len(urls) - len(failed)
+    new: list[int] = []
+    try:  # Firefox opens the tabs a moment later; tag them so that close finds them
+        for _ in range(10 if expected else 0):
+            time.sleep(0.3)
+            new = [tab["id"] for tab in request("list_tabs")["tabs"]
+                   if tab["id"] not in before and tab["url"].startswith("file:")]
+            if len(new) >= expected:
+                break
+        if new:
+            request("tag", workspace=name, tabIds=new)
+    except TabwsError:
+        warn("Opened the files, but could not tag them, so close will skip them.")
+    return failed
 
 
 def page_table(rows: list[tuple[str, str]], title: str | None = None) -> Table:
@@ -167,10 +203,16 @@ def attach(name: str, existing: bool = typer.Option(False, "--existing", "-o",
                         tabs=[t.model_dump(by_alias=True, exclude={"id"}) for t in saved])
     except TabwsError as error:
         fail(str(error))
+    files = [u for u in reply["skipped"] if u.startswith("file:")]
+    skipped = [u for u in reply["skipped"] if u not in files]
+    if files:
+        failed = open_files(name, files)
+        skipped += failed
+        reply["opened"] += len(files) - len(failed)
     ok(f"Opened {reply['opened']} of {count(len(saved))} from {bold(name)}.")
-    if reply["skipped"]:
+    if skipped:
         warn("Firefox would not open these pages:")
-        for url in reply["skipped"]:
+        for url in skipped:
             err.print(f"    [dim]{escape(clean(url))}[/]")
 
 
