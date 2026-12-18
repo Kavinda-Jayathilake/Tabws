@@ -22,31 +22,44 @@ Everything stays on your computer. There is no account, no server and no network
 ## Requirements
 
 - Linux
-- Firefox from your distribution's package or Mozilla's tarball (the Snap and Flatpak versions usually cannot run the helper program)
-- Python 3.10 or newer
+- Python 3.10 or newer (check with `python3 --version`)
+- Firefox installed from your distribution's package, Mozilla's own package or the tarball from mozilla.org.
+  The **Snap** and **Flatpak** versions do not work, because they block the helper program.
+  Ubuntu installs the Snap by default, so Ubuntu users should follow
+  [Mozilla's instructions](https://support.mozilla.org/kb/install-firefox-linux) to install the regular version.
 
 ## Install
 
-1. Install the command-line tool:
+1. Install `pipx`, a tool that installs command-line programs in their own environment (skip this if you have it):
+
+   | Distribution | Command |
+   |---|---|
+   | Arch Linux | `sudo pacman -S python-pipx` |
+   | Debian, Ubuntu, Linux Mint | `sudo apt install pipx` |
+   | Fedora | `sudo dnf install pipx` |
+   | openSUSE | `sudo zypper install python3-pipx` |
+   | Other | See the [pipx installation guide](https://pipx.pypa.io/stable/installation/) |
+
+   Then run `pipx ensurepath` and open a new terminal, so that programs installed by pipx are found.
+
+2. Install the command-line tool:
 
    ```bash
    pipx install git+https://github.com/Kavinda-Jayathilake/Tabws.git
    ```
 
-   On Arch Linux, get pipx with `sudo pacman -S python-pipx`.
-
-2. Tell Firefox where the helper program is:
+3. Tell Firefox where the helper program is:
 
    ```bash
    tabws install-host
    ```
 
-3. Install the Firefox extension. Download the `.xpi` file from the
+4. Install the Firefox extension. Download the `.xpi` file from the
    [Releases page](https://github.com/Kavinda-Jayathilake/Tabws/releases),
    then drag it into a Firefox window (or open `about:addons`, click the gear icon and choose
    **Install Add-on From File**).
 
-4. Restart Firefox and check that it works:
+5. Restart Firefox and check that it works:
 
    ```bash
    tabws -t
@@ -116,6 +129,9 @@ They contain the addresses and titles of your pages, so treat that file like you
 The extension declares "browsing activity" because it passes your tab addresses to the local helper program.
 
 ## Troubleshooting
+
+**`tabws: command not found`**
+Run `pipx ensurepath` and open a new terminal.
 
 **`Cannot reach Firefox`**
 Firefox is closed, or the extension is not connected. Start Firefox and check
