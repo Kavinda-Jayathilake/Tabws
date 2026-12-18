@@ -1,8 +1,15 @@
 {
   "manifest_version": 2,
   "name": "tabws",
-  "version": "0.2.0",
-  "browser_specific_settings": { "gecko": { "id": "tabws@example.org" } },
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tabws@kavinda-jayathilake.github.io",
+      "data_collection_permissions": {
+        "required": ["browsingActivity"]
+      }
+    }
+  },
   "permissions": ["nativeMessaging", "tabs", "sessions"],
   "background": { "scripts": ["background.js"] }
 }

@@ -12,5 +12,5 @@ dependencies = ["typer>=0.12", "pydantic>=2", "rich>=13"]
 dev = ["pytest>=8"]
 
 [project.scripts]
-tabws = "tabws.cli:app"
+tabws = "tabws.cli:main"
 tabws-host = "tabws.host:main"

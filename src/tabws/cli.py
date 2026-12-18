@@ -20,17 +20,23 @@ from .client import FirefoxNotReachable, TabwsError, request
 from .models import Tab
 
 EPILOG = """
-**Flags**
+**Short forms**: `tabws -a NAME` is the same as `tabws attach NAME`.
 
-- `save NAME -u`: update an existing workspace (asks first)
-- `attach NAME -n`: open in a new window instead of the current one
-- `attach NAME -r`: close every other open tab afterwards
-- `attach NAME --dry-run`: show what would happen, change nothing
-- `close NAME --dry-run`: show what would be closed, close nothing
-- `rm NAME -y`: delete without asking
+| Short | Command | Flags |
+|---|---|---|
+| `-t` | `tabs` | |
+| `-s NAME` | `save NAME` | `-u` update an existing one |
+| `-l` | `ls` | |
+| `-i NAME` | `info NAME` | |
+| `-a NAME` | `attach NAME` | `-n` new window, `-R` close all other tabs, `--dry-run` |
+| `-c NAME` | `close NAME` | `--dry-run` |
+| `-r NAME` | `rm NAME` | `-y` do not ask |
 
 Run `tabws COMMAND --help` for details.
 """
+
+SHORT = {"-t": "tabs", "-s": "save", "-l": "ls", "-i": "info",
+         "-a": "attach", "-c": "close", "-r": "rm"}
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -189,7 +195,7 @@ def local_time(stamp: str) -> str:
 
 @app.command()
 def tabs() -> None:
-    """List the tabs currently open in Firefox."""
+    """List the tabs currently open in Firefox (-t)."""
     found = browser_tabs()
     print_tabs(found)
     windows = len({t.window_id for t in found})
@@ -199,7 +205,7 @@ def tabs() -> None:
 @app.command()
 def save(name: str, update: bool = typer.Option(False, "--update", "-u",
          help="Update an existing workspace with the open tabs.")) -> None:
-    """Save the open tabs as a workspace."""
+    """Save the open tabs as a workspace (-s)."""
     found = browser_tabs()
     open_count = sum(not t.incognito for t in found)
     try:
@@ -223,7 +229,7 @@ def save(name: str, update: bool = typer.Option(False, "--update", "-u",
 
 @app.command("ls")
 def list_command() -> None:
-    """List saved workspaces."""
+    """List saved workspaces (-l)."""
     with closing(db.connect(db.default_path())) as conn:
         rows = db.list_workspaces(conn)
     if not rows:
@@ -241,7 +247,7 @@ def list_command() -> None:
 
 @app.command()
 def info(name: str) -> None:
-    """Show the tabs in a saved workspace."""
+    """Show the tabs in a saved workspace (-i)."""
     with closing(db.connect(db.default_path())) as conn:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
@@ -257,12 +263,12 @@ def attach(
     name: str,
     new_window: bool = typer.Option(False, "--new-window", "-n",
                                     help="Open in new windows instead of your current window."),
-    replace: bool = typer.Option(False, "--replace", "-r",
+    replace: bool = typer.Option(False, "--replace", "-R",
                                  help="Close every other open tab once the workspace is open."),
     dry_run: bool = typer.Option(False, "--dry-run",
                                  help="Show what would happen without doing it."),
 ) -> None:
-    """Restore a saved workspace (in your current window by default)."""
+    """Restore a saved workspace, in your current window by default (-a)."""
     with closing(db.connect(db.default_path())) as conn:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
@@ -307,7 +313,7 @@ def attach(
 @app.command()
 def close(name: str, dry_run: bool = typer.Option(False, "--dry-run",
           help="Show what would be closed without closing it.")) -> None:
-    """Close the open tabs that belong to a saved workspace."""
+    """Close the open tabs that belong to a saved workspace (-c)."""
     with closing(db.connect(db.default_path())) as conn:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
@@ -334,7 +340,7 @@ def close(name: str, dry_run: bool = typer.Option(False, "--dry-run",
 @app.command()
 def rm(name: str, yes: bool = typer.Option(False, "--yes", "-y",
        help="Do not ask for confirmation.")) -> None:
-    """Delete a saved workspace. Open tabs are not touched."""
+    """Delete a saved workspace; open tabs are not touched (-r)."""
     with closing(db.connect(db.default_path())) as conn:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
@@ -377,3 +383,11 @@ def uninstall_host() -> None:
     ok(f"Removed {escape(str(target))}")
     out.print("[dim]Saved workspaces were kept in "
               f"{escape(str(db.default_path().parent))}. Remove the extension in Firefox too.[/]")
+
+
+def main() -> None:
+    """Entry point: `tabws -a NAME` means `tabws attach NAME`."""
+    args = sys.argv[1:]
+    if args and args[0] in SHORT:
+        args[0] = SHORT[args[0]]
+    app(args=args, prog_name="tabws")

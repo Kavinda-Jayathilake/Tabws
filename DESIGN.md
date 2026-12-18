@@ -32,18 +32,20 @@ Save the open tabs under a name, close them, and bring them back later.
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `tabs` | List the open tabs |
-| `save NAME [-u]` | Save the open tabs; `-u` updates an existing workspace after a y/N prompt |
-| `ls` | List saved workspaces |
-| `info NAME` | Show a workspace's tabs |
-| `attach NAME [-n] [-r] [--dry-run]` | Restore a workspace. Default: in the current window. `-n`: in new windows. `-r`: afterwards close every other open tab. `--dry-run`: show what would happen |
-| `close NAME [--dry-run]` | Close the open tabs that belong to the workspace |
-| `rm NAME [-y]` | Delete the saved copy (open tabs are untouched) |
-| `install-host` / `uninstall-host` | Register or unregister the host with Firefox |
+Every command has a short form: `tabws -a NAME` is `tabws attach NAME`.
 
-`tabws --help` lists the commands and a short summary of the flags.
+| Short | Command | What it does |
+|---|---|---|
+| `-t` | `tabs` | List the open tabs |
+| `-s NAME` | `save NAME [-u]` | Save the open tabs; `-u` updates an existing workspace after a y/N prompt |
+| `-l` | `ls` | List saved workspaces |
+| `-i NAME` | `info NAME` | Show a workspace's tabs |
+| `-a NAME` | `attach NAME [-n] [-R] [--dry-run]` | Restore a workspace. Default: in the current window. `-n`: in new windows. `-R`: afterwards close every other open tab. `--dry-run`: show what would happen |
+| `-c NAME` | `close NAME [--dry-run]` | Close the open tabs that belong to the workspace |
+| `-r NAME` | `rm NAME [-y]` | Delete the saved copy (open tabs are untouched) |
+| | `install-host` / `uninstall-host` | Register or unregister the host with Firefox |
+
+`tabws --help` lists the commands and a table of the short forms.
 
 ## Decisions
 
@@ -55,9 +57,11 @@ Save the open tabs under a name, close them, and bring them back later.
 | `save` needs `-u` to replace, with a y/N prompt | Prevents accidental overwrites |
 | `close` needs the workspace tag **and** a matching URL | Never closes tabs the user navigated elsewhere |
 | Tabs are tagged on `save` and `attach` (`sessions.setTabValue`) | Tab ids do not survive a browser restart |
+| Short forms are rewritten to commands in `main()` (`-a` becomes `attach`) | Linux-style short flags without changing the command structure |
+| Replace is `-R` (capital), so `-r` can mean `rm` | `tabws -a NAME -r` fails instead of doing something drastic |
 | `attach` opens in the current window; `-n` opens new windows | Restoring into the window you are working in is the common case |
-| `attach -r` closes all other tabs in all normal windows, with no prompt | Chosen for speed; `--dry-run` is the safety net |
-| `-r` closes only the tabs that were open before `attach` started, after the new ones are open | Firefox never ends up with zero tabs, and new tabs are never closed |
+| `attach -R` closes all other tabs in all normal windows, with no prompt | Chosen for speed; `--dry-run` is the safety net |
+| `-R` closes only the tabs that were open before `attach` started, after the new ones are open | Firefox never ends up with zero tabs, and new tabs are never closed |
 | `attach` starts Firefox if it is not running, and waits up to 30 s for the extension | Needs a permanently installed extension to work |
 | `file:` tabs are opened through the `firefox` command | Firefox forbids extensions from opening `file:` URLs |
 | Background tabs are restored unloaded (discarded) | Saves memory; they load when clicked |
@@ -73,7 +77,7 @@ Save the open tabs under a name, close them, and bring them back later.
   they land in the last active window, after the other tabs, unpinned and loaded.
   They may open in the wrong profile if several Firefox profiles are in use.
 - `about:` pages other than `about:blank` and `about:newtab` cannot be reopened; `attach` lists them as skipped.
-- Private windows are hidden from the extension unless allowed, so `attach -r` never closes them.
+- Private windows are hidden from the extension unless allowed, so `attach -R` never closes them.
 - Host-to-extension messages are limited to 1 MB (the host refuses larger workspaces).
 - One Firefox profile at a time.
 - Firefox installed as a Snap or Flatpak usually cannot start the host.
@@ -98,8 +102,8 @@ Save the open tabs under a name, close them, and bring them back later.
 - [x] `save -u` with a confirmation prompt (replaced `--force`)
 - [x] `rich` tables and status messages for every command
 - [x] `file:` tabs restored through the `firefox` command
-- [x] `attach` defaults to the current window; `-n`, `-r`, `--dry-run` written
-- [X] `attach -n`, `-r`, `--dry-run` and automatic Firefox start verified with real Firefox
+- [x] `attach` defaults to the current window; `-n`, `-R`, `--dry-run` written
+- [ ] `attach -n`, `-R`, `--dry-run` and automatic Firefox start verified with real Firefox
 - [x] `uninstall-host` written
 - [ ] `uninstall-host` verified with real Firefox
 
@@ -108,8 +112,9 @@ Save the open tabs under a name, close them, and bring them back later.
 - Ideas, undecided: clearer error messages, automatic snapshots.
 
 ### Next: permanent extension
-- [ ] Choose a real add-on id and replace `tabws@example.org` in `manifest.json` and `cli.py`
-- [ ] Sign the extension as unlisted on addons.mozilla.org (or use Developer Edition for personal use)
+- [x] Real add-on id and `data_collection_permissions` added to `manifest.json` and `cli.py`
+- [x] Submitted to addons.mozilla.org for self-distribution
+- [ ] Download the signed `.xpi`
 - [ ] Install the signed `.xpi` so it survives Firefox restarts
 - [ ] Then test automatic Firefox start
 

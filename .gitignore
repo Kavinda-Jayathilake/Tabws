@@ -24,6 +24,7 @@ htmlcov/
 # Firefox extension builds
 web-ext-artifacts/
 *.xpi
+tabws-extension.zip
 
 # Secrets, editors, OS
 .env
