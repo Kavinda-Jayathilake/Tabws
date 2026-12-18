@@ -45,7 +45,7 @@ app = typer.Typer(
     rich_markup_mode="markdown",
 )
 HOST_NAME = "tabws"
-EXTENSION_ID = "tabws@example.org"  # must match extension/manifest.json
+EXTENSION_ID = "tabws@kavinda-jayathilake.github.io"  # must match extension/manifest.json
 FIREFOX_NAMES = ("firefox", "firefox-developer-edition", "firefox-esr")
 out = Console()
 err = Console(stderr=True)
