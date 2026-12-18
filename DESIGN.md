@@ -18,6 +18,8 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 | Manifest V2 | Persistent background script keeps the connection simple |
 | No async code | One user, one request at a time |
 | `save` needs `--force` to replace | Prevents accidental overwrites |
+| `attach` opens new windows unless `-o` is given | Avoids disturbing the current window |
+| `close` needs a tag and a matching URL | Never closes tabs the user navigated elsewhere |
 | Private tabs are never saved | Keeps private browsing off disk |
 
 ## Known limitations
@@ -50,7 +52,9 @@ Terminal-first browser workspace manager: Python CLI + Firefox extension.
 ### Phase 3: closing and restoring
 - [x] `rm`, `attach` written
 - [X] `rm`, `attach` verified with real Firefox
-- [ ] `close` (with `--dry-run`)
+- [x] `close` (with `--dry-run`) written
+- [X] `close` verified with real Firefox
+- [x] `attach -o` (existing window) written
 
 ### Phase 4: advanced
 - [ ] Multiple windows, pinned tabs, tab groups, better errors

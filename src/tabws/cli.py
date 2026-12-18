@@ -92,20 +92,42 @@ def info(name: str) -> None:
 
 
 @app.command()
-def attach(name: str) -> None:
-    """Restore a saved workspace in new windows."""
+def attach(name: str, existing: bool = typer.Option(False, "--existing", "-o",
+           help="Open tabs in an existing window instead of new windows.")) -> None:
+    """Restore a saved workspace (in new windows by default)."""
     with closing(db.connect(db.default_path())) as conn:
         if not db.exists(conn, name):
             fail(f"No workspace named '{name}'.")
         saved = db.read_tabs(conn, name)
     try:
-        reply = request("restore", workspace=name,
+        reply = request("restore", workspace=name, existing=existing,
                         tabs=[t.model_dump(by_alias=True, exclude={"id"}) for t in saved])
     except TabwsError as error:
         fail(str(error))
     typer.echo(f"Opened {reply['opened']} of {len(saved)} tabs from '{name}'.")
     for url in reply["skipped"]:
         typer.echo(f"  skipped: {clean(url)}")
+
+
+@app.command()
+def close(name: str, dry_run: bool = typer.Option(False, "--dry-run",
+          help="Show what would be closed without closing it.")) -> None:
+    """Close the open tabs that belong to a saved workspace."""
+    with closing(db.connect(db.default_path())) as conn:
+        if not db.exists(conn, name):
+            fail(f"No workspace named '{name}'.")
+        urls = [t.url for t in db.read_tabs(conn, name)]
+    try:
+        reply = request("close", workspace=name, urls=urls, dryRun=dry_run)
+    except TabwsError as error:
+        fail(str(error))
+    verb = "Would close" if dry_run else "Closed"
+    typer.echo(f"{verb} {len(reply['closing'])} tabs from '{name}'.")
+    if dry_run:
+        for tab in reply["closing"]:
+            typer.echo(f"  {clean(tab['title'])}\n    {clean(tab['url'])}")
+    for tab in reply["kept"]:
+        typer.echo(f"  kept (page changed): {clean(tab['url'])}")
 
 
 @app.command()
