@@ -165,4 +165,4 @@ when Firefox restarts. Uninstall the signed extension first, or the two will con
 
 ## License
 
-Not chosen yet.
+[MIT](LICENSE)
