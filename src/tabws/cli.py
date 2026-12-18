@@ -214,13 +214,17 @@ def rm(name: str, yes: bool = typer.Option(False, "--yes", "-y",
     ok(f"Deleted {bold(name)}.")
 
 
+def manifest_path() -> Path:
+    return Path.home() / ".mozilla" / "native-messaging-hosts" / f"{HOST_NAME}.json"
+
+
 @app.command("install-host")
 def install_host() -> None:
     """Tell Firefox where the native messaging host is (Linux)."""
     host = Path(sys.executable).parent / "tabws-host"
     if not host.exists():
         fail(f"{host} not found. Run pip install first.")
-    target = Path.home() / ".mozilla" / "native-messaging-hosts" / f"{HOST_NAME}.json"
+    target = manifest_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps({
         "name": HOST_NAME,
@@ -230,3 +234,16 @@ def install_host() -> None:
         "allowed_extensions": [EXTENSION_ID],
     }, indent=2))
     ok(f"Wrote {escape(str(target))}")
+
+
+@app.command("uninstall-host")
+def uninstall_host() -> None:
+    """Remove the file that lets Firefox find the host. Saved workspaces are kept."""
+    target = manifest_path()
+    if not target.exists():
+        out.print("[dim]Nothing to remove: the host is not installed.[/]")
+        return
+    target.unlink()
+    ok(f"Removed {escape(str(target))}")
+    out.print("[dim]Saved workspaces were kept in "
+              f"{escape(str(db.default_path().parent))}. Remove the extension in Firefox too.[/]")
